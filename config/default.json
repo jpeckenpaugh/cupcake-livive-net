@@ -1,0 +1,8 @@
+{
+  "app": "cupcake-livive-net",
+  "boardSize": 4,
+  "defaultStyle": "illustrated",
+  "server": {
+    "port": 8080
+  }
+}
