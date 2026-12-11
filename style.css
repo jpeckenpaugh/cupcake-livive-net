@@ -353,6 +353,8 @@ button:disabled { opacity: .5; cursor: default; }
 /* INDEX sits above the game but stays clear of the controls on small screens. */
 #idx-agent {
   z-index: 400;
+  transform: scale(0.85);
+  transform-origin: bottom right;
 }
 
 .controls button.idx-suggest {
