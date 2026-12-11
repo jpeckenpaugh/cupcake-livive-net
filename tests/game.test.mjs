@@ -103,3 +103,33 @@ test("slide does not merge a tile twice in one move", () => {
   assert.equal(result.points, 500);
   assert.deepEqual(Array.from(result.board.slice(0, 4)), [2, 2, 0, 0]);
 });
+
+test("exposes a small control API for INDEX", () => {
+  const code = fs.readFileSync(path.join(root, "game.js"), "utf8");
+  const context = vm.createContext(createDomStub());
+  vm.runInContext(code, context);
+
+  const control = context.window.cupcake.control;
+  assert.equal(typeof control.getState, "function");
+  assert.equal(typeof control.move, "function");
+  assert.equal(typeof control.restart, "function");
+  assert.equal(typeof control.simulate, "function");
+
+  const state = control.getState();
+  assert.equal(state.board.length, 16);
+  assert.equal(typeof state.score, "number");
+  assert.equal(typeof state.finished, "boolean");
+
+  const result = control.simulate(
+    [
+      1, 1, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+    ],
+    "ArrowLeft",
+  );
+  assert.equal(result.changed, true);
+  assert.equal(result.points, 250);
+  assert.deepEqual(Array.from(result.board.slice(0, 4)), [2, 0, 0, 0]);
+});

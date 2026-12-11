@@ -31,6 +31,7 @@ function slide(board, direction) {
   const indexAt = directions[direction];
   let points = 0;
   const motions = [];
+  const merges = [];
 
   for (let line = 0; line < size; line++) {
     const indices = Array.from({ length: size }, (_, step) => indexAt(line, step));
@@ -44,13 +45,31 @@ function slide(board, direction) {
         motions.push([occupied[i + 1], target]);
         tier++;
         points += cupcakes[tier - 1].kcal;
+        merges.push({ index: target, tier });
         i++;
       }
       next[target] = tier;
     }
   }
 
-  return { board: next, points, motions, changed: next.some((tier, index) => tier !== board[index]) };
+  return {
+    board: next,
+    points,
+    motions,
+    merges,
+    changed: next.some((tier, index) => tier !== board[index]),
+  };
+}
+
+function emitCupcakeEvent(detail) {
+  if (
+    typeof window === "undefined" ||
+    typeof window.dispatchEvent !== "function" ||
+    typeof CustomEvent !== "function"
+  ) {
+    return;
+  }
+  window.dispatchEvent(new CustomEvent("cupcake:event", { detail }));
 }
 
 const boardElement = document.querySelector("#board");
@@ -137,9 +156,9 @@ function render() {
 }
 
 async function move(direction) {
-  if (finished || activeMove) return;
+  if (finished || activeMove) return null;
   const result = slide(board, direction);
-  if (!result.changed) return;
+  if (!result.changed) return null;
 
   if (!reducedMotion.matches) {
     const cells = [...boardElement.children];
@@ -174,6 +193,21 @@ async function move(direction) {
       : "Game over. No moves left. Start a new game to try again.";
   }
   render();
+
+  const detail = {
+    v: 1,
+    type: finished ? "gameover" : "move",
+    direction,
+    points: result.points,
+    merges: result.merges,
+    board: board.slice(),
+    score,
+    finished,
+    reachedGoal,
+    style: stylePicker.value,
+  };
+  emitCupcakeEvent(detail);
+  return detail;
 }
 
 function restart() {
@@ -195,6 +229,15 @@ function restart() {
       { duration: 250, easing: "ease-out" },
     );
   }
+  emitCupcakeEvent({
+    v: 1,
+    type: "restart",
+    board: board.slice(),
+    score,
+    finished,
+    reachedGoal,
+    style: stylePicker.value,
+  });
 }
 
 document.addEventListener("keydown", event => {
@@ -206,3 +249,28 @@ document.addEventListener("keydown", event => {
 buttons.forEach(button => button.addEventListener("click", () => move(button.dataset.move)));
 document.querySelector("#restart").addEventListener("click", restart);
 restart();
+
+window.cupcake = {
+  version: 1,
+  control: {
+    getState() {
+      return {
+        board: board.slice(),
+        score,
+        finished,
+        reachedGoal,
+        style: stylePicker.value,
+        busy: Boolean(activeMove),
+      };
+    },
+    move(direction) {
+      return move(direction);
+    },
+    restart() {
+      restart();
+    },
+    simulate(boardState, direction) {
+      return slide(boardState, direction);
+    },
+  },
+};
